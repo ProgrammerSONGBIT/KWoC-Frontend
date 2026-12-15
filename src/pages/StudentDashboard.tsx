@@ -11,6 +11,7 @@ import {
   FiBookOpen,
   FiFolder,
   FiMessageSquare,
+  FiShare2,
 } from "react-icons/fi";
 import {
   BLOG_FORMID,
@@ -31,6 +32,22 @@ import { getPRDetails } from "../util/pull-request";
 
 type StudentDashData = IEndpointTypes["student/dashboard"]["response"];
 
+const KWOC_URL = "https://kwoc.kossiitkgp.org";
+const SHARE_HASHTAGS = "KWoC,OpenSource,KOSS";
+
+function buildShareText(data: StudentDashData): string {
+  const { pull_count, commit_count } = data;
+
+  if (pull_count === 0 && commit_count === 0) {
+    return "I'm contributing to open source through KWoC! Join me! 🚀";
+  }
+
+  const prs = `${pull_count} merged PR${pull_count === 1 ? "" : "s"}`;
+  const commits = `${commit_count} commit${commit_count === 1 ? "" : "s"}`;
+
+  return `I just contributed to open source through KWoC! ${prs} and ${commits}. Join me in contributing! 🚀`;
+}
+
 function StudentDashboard(): JSX.Element {
   const [data, setData] = useState<StudentDashData | null>(null);
   const [status, setStatus] = useState<"loading" | "fetched" | "failed">(
@@ -39,6 +56,21 @@ function StudentDashboard(): JSX.Element {
   const auth = useAuthContext();
   const { theme } = useTheme();
   const navigate = useNavigate();
+
+  const handleShareStats = (platform: "twitter" | "linkedin"): void => {
+    if (!data) return;
+
+    const url = encodeURIComponent(KWOC_URL);
+    const text = encodeURIComponent(buildShareText(data));
+
+    const shareUrls = {
+      twitter: `https://twitter.com/intent/tweet?text=${text}&url=${url}&hashtags=${SHARE_HASHTAGS}`,
+      // LinkedIn only accepts a URL; the preview comes from the site's Open Graph tags.
+      linkedin: `https://www.linkedin.com/sharing/share-offsite/?url=${url}`,
+    };
+
+    window.open(shareUrls[platform], "_blank", "noopener,noreferrer");
+  };
 
   useEffect(() => {
     async function fetchData() {
@@ -238,6 +270,7 @@ function StudentDashboard(): JSX.Element {
               <a
                 href={`https://docs.google.com/forms/d/e/${BLOG_FORMID}/viewform`}
                 target="_blank"
+                rel="noreferrer"
                 className="green"
               >
                 Submit Report
@@ -299,6 +332,40 @@ function StudentDashboard(): JSX.Element {
                 <div className="card-line" aria-hidden="true" />
               </div>
             ))}
+
+            <div className="link-card">
+              <div className="card-top">
+                <span className="card-icon" aria-hidden="true">
+                  <FiShare2 size={22} />
+                </span>
+                <span className="card-num" aria-hidden="true">
+                  {String(otherLinks.length + 1).padStart(2, "0")}
+                </span>
+              </div>
+              <h3>Share Your Journey</h3>
+              <p>
+                Inspire others by sharing your open source contributions on
+                social media. Help spread the word about KWoC!
+              </p>
+              <div
+                className="card-actions"
+                style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap" }}
+              >
+                <Button
+                  className="blue"
+                  onClick={() => handleShareStats("twitter")}
+                >
+                  Share on Twitter
+                </Button>
+                <Button
+                  className="blue"
+                  onClick={() => handleShareStats("linkedin")}
+                >
+                  Share on LinkedIn
+                </Button>
+              </div>
+              <div className="card-line" aria-hidden="true" />
+            </div>
           </div>
         </>
       ) : status === "loading" ? (
